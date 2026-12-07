@@ -23,5 +23,15 @@ jobs:
         env:
           GH_MIRROR_TOKEN: ${{ secrets.GH_MIRROR_TOKEN }}
         run: |
+          # Renovate branches never reach GitHub (LVC-320). Renovate opens its
+          # PRs on Forgejo; a mirrored renovate/* branch would create or churn a
+          # GitHub branch, on public mirrors included. A guard, not a negated
+          # branch pattern, whose Forgejo behaviour is unproven.
+          case "${GITHUB_REF}" in
+            refs/heads/renovate/*)
+              echo "Skipping ${GITHUB_REF}: Renovate branches stay on the Forgejo canonical."
+              exit 0
+              ;;
+          esac
           remote="https://x-access-token:${GH_MIRROR_TOKEN}@github.com/LangeVC/wp-test-env.git"
           git push --force "$remote" "+${GITHUB_REF}:${GITHUB_REF}"
